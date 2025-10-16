@@ -1,8 +1,10 @@
 import { useEffect, useState, type FC } from "react";
 import { isWin } from "./function";
 
-const Board: FC<{round: "O" | "X", setRound: React.Dispatch<React.SetStateAction<"O" | "X">>}> = ({round, setRound}) => {
-    const [board, setBoard] = useState<Array<''|"O"|"X">>(new Array(9).fill(''));
+export type TPlayer = "O" | "X";
+export type TBoardBox = '' | TPlayer;
+const Board: FC<{round: TPlayer, setRound: React.Dispatch<React.SetStateAction<TPlayer>>}> = ({round, setRound}) => {
+    const [board, setBoard] = useState<Array<TBoardBox>>(new Array(9).fill(''));
     const [gameIsOver, setGameIsOver] = useState<boolean>(true);
     const [loading, setLoading] = useState<boolean>(false);
     const [isAIPlayer, setIsAIPlayer] = useState<boolean>(false);
@@ -27,7 +29,7 @@ const Board: FC<{round: "O" | "X", setRound: React.Dispatch<React.SetStateAction
         return () => worker.terminate();
     }, [round, isAIPlayer]);
 
-    const gameOver = (board: Array<''|"O"|"X">) => {
+    const gameOver = (board: Array<TBoardBox>) => {
         if(isWin(board, "O") || isWin(board, "X")) 
             return true;
         if(board.some(value => value === '')){
@@ -93,7 +95,13 @@ const Board: FC<{round: "O" | "X", setRound: React.Dispatch<React.SetStateAction
     )
 };
 
-const BoardRow = ({board, start, end, markBox}: {board: Array<''|"O"|"X">, start: number, end: number, markBox: (index: number) => void}) => {
+interface IBoardRowProps {
+    board: Array<TBoardBox>;
+    start: number;
+    end: number;
+    markBox: (index: number) => void;
+}
+const BoardRow:FC<IBoardRowProps> = ({board, start, end, markBox}) => {
     return (
         <>
         {board
@@ -104,7 +112,13 @@ const BoardRow = ({board, start, end, markBox}: {board: Array<''|"O"|"X">, start
     )
 }
 
-const BoardBox = ({value, index, markBox}:{value: "O"|"X"|"", index: number, markBox: (index: number) => void}) =>{
+interface IBoardBoxProps {
+    value: TBoardBox;
+    index: number;
+    markBox: (index: number) => void;
+}
+
+const BoardBox:FC<IBoardBoxProps> = ({value, index, markBox}) =>{
     return (
     <div className="w-32 h-32 border-2 border-white">
         <button 
