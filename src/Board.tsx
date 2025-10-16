@@ -1,33 +1,31 @@
 import { useEffect, useState, type FC } from "react";
-import { useState } from "react";
+import { isWin } from "./function";
 
 const Board: FC<{round: "O" | "X", setRound: React.Dispatch<React.SetStateAction<"O" | "X">>}> = ({round, setRound}) => {
     const [board, setBoard] = useState<Array<''|"O"|"X">>(new Array(9).fill(''));
-    const [gameIsOver, setGameIsOver] = useState<boolean>(false);
-
+    const [gameIsOver, setGameIsOver] = useState<boolean>(true);
+    const [loading, setLoading] = useState<boolean>(false);
+    const [isAIPlayer, setIsAIPlayer] = useState<boolean>(false);
 
     useEffect(() => {
         if(gameOver(board)){
-
             setGameIsOver(true);
         }
     }, [board]);
 
-
-    const isWin = (board: Array<''|"O"|"X">, round: "O" | "X") => {
-        if(board[0]=== round && board[1] === round && board[2] === round ||
-            board[3]=== round && board[4] === round && board[5] === round ||
-            board[6]=== round && board[7] === round && board[8] === round ||
-            board[0]=== round && board[3] === round && board[6] === round ||
-            board[1]=== round && board[4] === round && board[7] === round ||
-            board[2]=== round && board[5] === round && board[8] === round ||
-            board[0]=== round && board[4] === round && board[8] === round ||
-            board[2]=== round && board[4] === round && board[6] === round){
-            return true;
-        }else{
-            return false;
+    useEffect(()=>{
+        if((round !== "X" || !isAIPlayer) || gameOver(board)){
+            return;
         }
-    };
+        setLoading(true);
+        const worker = new Worker(new URL("./worker.ts", import.meta.url), {type: "module"});
+        worker.onmessage = (event) => {
+            markBox(event.data.index);
+            setLoading(false);
+        }
+        worker.postMessage({board, player: round});
+        return () => worker.terminate();
+    }, [round, isAIPlayer]);
 
     const gameOver = (board: Array<''|"O"|"X">) => {
         if(isWin(board, "O") || isWin(board, "X")) 
@@ -59,7 +57,7 @@ const Board: FC<{round: "O" | "X", setRound: React.Dispatch<React.SetStateAction
 
     return(
     <>
-        <div>
+        <div className="relative">
             <div className="flex flex-row">
                 <BoardRow board={board} start={0} end={3} markBox={markBox}/>
             </div>
@@ -69,18 +67,28 @@ const Board: FC<{round: "O" | "X", setRound: React.Dispatch<React.SetStateAction
             <div className="flex flex-row">
                 <BoardRow board={board} start={6} end={9} markBox={markBox}/>
             </div>
+            {loading && 
+                <div className="absolute top-0 left-0 w-[384px] h-[384px] flex justify-center items-center bg-[#050505bf] select-none">
+                    <span className="loader">
+                    </span>
+                </div>
+            }
         </div>
-        {gameIsOver && 
-            <div>
-                <button 
-                    onClick={() =>{
-                        initGame();
-                    }}
-                >
-                    Replay
-                </button>
-            </div>
-        }
+        <div><input type="checkbox" onChange={() => setIsAIPlayer(prev => !prev)} disabled={!gameIsOver}/>AI Opponent</div>
+        <div>
+            {gameIsOver && <button 
+                onClick={() =>{
+                    initGame();
+                }}
+            >
+                NewGame
+            </button>}
+            {!gameIsOver && <button 
+                onClick={() => {
+                    setGameIsOver(true);
+                }
+            }>End Game</button>}
+        </div>
     </>
     )
 };
